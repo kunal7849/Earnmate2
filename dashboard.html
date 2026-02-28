@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EarnMate Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{min-height:100vh;background:linear-gradient(135deg,#f7f9ff,#fff4d9,#e8f2ff);padding:18px;}
+.header{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.profile{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#ffd36e,#ff8c00);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;}
+.user-info{flex:1;}
+.user-info h3{font-size:20px;font-weight:800;}
+.user-info p{font-size:13px;color:#555;}
+
+.stats{display:flex;flex-direction:column;gap:8px;}
+.chip{padding:8px 14px;border-radius:24px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.12);font-size:14px;font-weight:700;}
+
+.card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 12px 28px rgba(0,0,0,.15);margin-bottom:18px;}
+.coins{font-size:36px;font-weight:900;color:#ff8c00;margin:10px 0;}
+.withdraw{display:inline-block;background:linear-gradient(135deg,#ff8c00,#ffb703);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 18px rgba(255,140,0,.45);}
+
+.earn-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-bottom:40px;}
+.earn-box{background:#fff;border-radius:20px;padding:18px;box-shadow:0 12px 28px rgba(0,0,0,.15);min-height:160px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;}
+.earn-icon{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#5ddcff,#3c67e3,#4e00c2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;margin-bottom:12px;}
+
+/* Only Fire Emoji Animation */
+.fire{display:inline-block;animation:firePulse 1s infinite alternate;}
+@keyframes firePulse{0%{transform:scale(1);}100%{transform:scale(1.2);}}
+
+/* Popup */
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:999;}
+.popup-box{background:#fff;padding:22px;border-radius:16px;width:90%;max-width:360px;}
+.popup-box input{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-bottom:10px;}
+.popup-box button{width:100%;padding:12px;border-radius:10px;border:none;background:#ff8c00;color:#fff;font-weight:700;}
+.captcha-box{background:#f3f3f3;padding:10px;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;margin-bottom:8px;}
+.error{color:red;font-size:12px;text-align:center;margin-bottom:8px;}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="profile">EM</div>
+  <div class="user-info">
+    <h3 id="userName">Hi, User</h3>
+    <p id="userMobile">Welcome to EarnMate <span class="fire">🔥</span></p>
+  </div>
+  <div class="stats">
+    <div class="chip">⭐ Star: 0</div>
+    <div class="chip"><span class="fire">🔥</span> Streak: 0</div>
+  </div>
+</div>
+
+<div class="card">
+  <div>Available Coins</div>
+  <div class="coins" id="coinCount">0</div>
+  <div class="withdraw">💸 Withdraw</div>
+</div>
+
+<div class="earn-grid">
+  <div class="earn-box"><div class="earn-icon">🎮</div>Play Game</div>
+  <div class="earn-box"><div class="earn-icon">🧩</div>Fill Captcha</div>
+  <div class="earn-box"><div class="earn-icon">🎁</div>Star Offers</div>
+  <div class="earn-box"><div class="earn-icon">📺</div>Watch Ads</div>
+  <div class="earn-box"><div class="earn-icon">🎡</div>Spin & Win</div>
+  <div class="earn-box"><div class="earn-icon">🧠</div>Solve & Earn</div>
+  <div class="earn-box"><div class="earn-icon">🎫</div>Scratch Cards</div>
+  <div class="earn-box"><div class="earn-icon">🎉</div>Daily Surprise</div>
+  <div class="earn-box"><div class="earn-icon">📋</div>Task Wall</div>
+  <div class="earn-box"><div class="earn-icon">🎯</div>Lucky Draw</div>
+</div>
+
+<div class="popup" id="surveyPopup" style="display:none;">
+  <div class="popup-box">
+    <h3>Verification Survey</h3>
+    <div class="error" id="err"></div>
+    <input id="name" placeholder="Your Name">
+    <input id="mobile" placeholder="Mobile Number">
+    <input id="age" placeholder="Age">
+    <div class="captcha-box" id="captchaText"></div>
+    <input id="captchaInput" placeholder="Enter Captcha">
+    <button onclick="submitSurvey()">Submit & Get 100 Coins</button>
+  </div>
+</div>
+
+<script>
+let coins = Number(localStorage.getItem("coins") || 0);
+document.getElementById("coinCount").innerText = coins;
+
+if(!localStorage.getItem("surveyDone")){
+  document.getElementById("surveyPopup").style.display="flex";
+  generateCaptcha();
+}
+
+function generateCaptcha(){
+  let cap = Math.random().toString(36).substring(2,8).toUpperCase();
+  localStorage.setItem("captcha", cap);
+  document.getElementById("captchaText").innerText = cap;
+}
+
+function submitSurvey(){
+  let name = document.getElementById("name").value.trim();
+  let mobile = document.getElementById("mobile").value.trim();
+  let age = document.getElementById("age").value.trim();
+  let userCap = document.getElementById("captchaInput").value.trim();
+  let realCap = localStorage.getItem("captcha");
+
+  if(!name || !mobile || !age || userCap !== realCap){
+    document.getElementById("err").innerText = "Sab field bharo & captcha sahi daalo!";
+    generateCaptcha();
+    return;
+  }
+
+  coins += 100;
+  localStorage.setItem("coins", coins);
+  localStorage.setItem("surveyDone","yes");
+  localStorage.setItem("userName",name);
+  localStorage.setItem("userMobile",mobile);
+
+  document.getElementById("coinCount").innerText = coins;
+  document.getElementById("userName").innerText = "Hi, " + name;
+  document.getElementById("userMobile").innerText = mobile + " • Welcome to EarnMate 🔥";
+  document.getElementById("surveyPopup").style.display="none";
+}
+
+if(localStorage.getItem("userName")){
+  document.getElementById("userName").innerText = "Hi, " + localStorage.getItem("userName");
+  document.getElementById("userMobile").innerText = localStorage.getItem("userMobile") + " • Welcome to EarnMate 🔥";
+}
+</script>
+
+</body>
+</html>

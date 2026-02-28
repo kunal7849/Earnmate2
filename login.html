@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EarnMate - Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;800&display=swap" rel="stylesheet">
+
+<!-- Firebase (compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins}
+body{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: linear-gradient(135deg,#d9fbe8,#e6f0ff,#fff2d9,#ffe0f0);
+  overflow:hidden;
+}
+
+/* Animated shapes */
+.shapes span{
+  position:absolute;
+  display:block;
+  opacity:.35;
+  animation: float 12s linear infinite;
+}
+.shapes span.box{
+  width:70px;height:70px;background:#4facfe;border-radius:14px;
+}
+.shapes span.tri{
+  width:0;height:0;
+  border-left:35px solid transparent;
+  border-right:35px solid transparent;
+  border-bottom:60px solid #ffb703;
+}
+@keyframes float{
+  0%{transform:translateY(100vh) rotate(0deg)}
+  100%{transform:translateY(-120vh) rotate(360deg)}
+}
+.shapes span:nth-child(1){left:10%;animation-duration:14s}
+.shapes span:nth-child(2){left:30%;animation-duration:12s}
+.shapes span:nth-child(3){left:55%;animation-duration:16s}
+.shapes span:nth-child(4){left:75%;animation-duration:13s}
+.shapes span:nth-child(5){left:90%;animation-duration:18s}
+
+.card{
+  width:92%;
+  max-width:380px;
+  background:#fff;
+  padding:22px;
+  border-radius:22px;
+  box-shadow:0 18px 40px rgba(0,0,0,.18);
+  text-align:center;
+  position:relative;
+  z-index:2;
+}
+.logo{
+  width:70px;height:70px;border-radius:50%;
+  background:linear-gradient(135deg,#ffd36e,#ff8c00);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:#fff;font-size:26px;
+  margin:0 auto 10px;
+}
+h2{margin-bottom:14px}
+
+.google-btn{
+  display:flex;gap:12px;align-items:center;justify-content:center;
+  border:1px solid #eee;padding:12px;border-radius:14px;
+  cursor:pointer;margin-bottom:14px;font-weight:800;
+}
+.google-icon{
+  width:36px;height:36px;border-radius:50%;
+  background:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:900;color:#4285F4;
+  border:2px solid #4285F4;
+}
+
+.captcha-box{display:flex;gap:8px;margin-bottom:10px}
+.captcha{
+  flex:1;padding:10px;background:#f2f4ff;border-radius:10px;
+  font-weight:800;letter-spacing:3px;text-align:center;
+}
+.refresh{
+  padding:10px 12px;border:none;border-radius:10px;
+  background:#6a5cff;color:#fff;font-size:16px;
+}
+.input{
+  width:100%;padding:12px;border-radius:12px;
+  border:1px solid #ddd;margin-bottom:12px;
+}
+.btn{
+  width:100%;padding:12px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,#ff8c00,#ffb703);
+  color:#fff;font-weight:800;font-size:16px;
+}
+.note{font-size:12px;color:#666;margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- Background shapes -->
+<div class="shapes">
+  <span class="box"></span>
+  <span class="tri"></span>
+  <span class="box"></span>
+  <span class="tri"></span>
+  <span class="box"></span>
+</div>
+
+<div class="card">
+  <div class="logo">EM</div>
+  <h2>Sign in to EarnMate</h2>
+
+  <!-- Google Login -->
+  <div class="google-btn" onclick="googleLogin()">
+    <div class="google-icon">G</div>
+    Continue with Google
+  </div>
+
+  <!-- Captcha -->
+  <div class="captcha-box">
+    <div id="captcha" class="captcha">AB12C</div>
+    <button class="refresh" onclick="generateCaptcha()">↻</button>
+  </div>
+
+  <input id="captchaInput" class="input" placeholder="Enter Captcha">
+
+  <button class="btn" onclick="submitForm()">Next</button>
+  <div class="note">Google select + captcha sahi hote hi dashboard open ho jayega</div>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAP8LnEXwro3YKSj8NVTOIbmyGUEOYKCqs",
+    authDomain: "earn-mate-78.firebaseapp.com",
+    projectId: "earn-mate-78",
+    storageBucket: "earn-mate-78.appspot.com",
+    messagingSenderId: "485281076116",
+    appId: "1:485281076116:web:3fd44849535ac55d437581"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const provider = new firebase.auth.GoogleAuthProvider();
+
+  let userLogged = false;
+
+  function googleLogin(){
+    auth.signInWithPopup(provider).then(result=>{
+      userLogged = true;
+      localStorage.setItem("earnmate_name", result.user.displayName || "User");
+      localStorage.setItem("earnmate_email", result.user.email || "");
+      localStorage.setItem("earnmate_photo", result.user.photoURL || "");
+      alert("Google account selected!");
+    }).catch(err=>{
+      alert("Google login error: " + err.message);
+    });
+  }
+
+  function generateCaptcha(){
+    const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let c="";
+    for(let i=0;i<5;i++){
+      c+=chars[Math.floor(Math.random()*chars.length)];
+    }
+    document.getElementById("captcha").innerText=c;
+  }
+  generateCaptcha();
+
+  function submitForm(){
+    const cap = document.getElementById("captcha").innerText.trim().toUpperCase();
+    const val = document.getElementById("captchaInput").value.trim().toUpperCase();
+
+    if(!userLogged){
+      alert("Pehle Google se login karo");
+      return;
+    }
+    if(cap !== val){
+      alert("Captcha galat hai");
+      generateCaptcha();
+      return;
+    }
+    window.location.href = "dashboard.html";
+  }
+</script>
+
+</body>
+</html>
